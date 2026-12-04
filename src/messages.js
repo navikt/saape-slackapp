@@ -1,3 +1,5 @@
+const config = require('./config');
+
 const getPreparationRequirements = (pentestType) => {
   const baseRequirements = {
     scope: [],
@@ -490,62 +492,56 @@ const buildRejectedMessage = (requestId, request, rejector, reason) => ({
   ]
 });
 
-function buildAppHomeView(userId, myRequests = []) {
-  const introBlocks = [
-    { type: 'header', text: { type: 'plain_text', text: '🔒 SåPe - Pentest bestilling', emoji: true } },
-    {
-      type: 'section',
-      text: {
-        type: 'mrkdwn',
-        text: `Hei <@${userId}>! Her kan du bestille pentest. Klikk på knappen under for å starte en ny forespørsel.`
+const NEW_TESTS_URL = config.newTestsUrl;
+const NEW_TESTS_LABEL = NEW_TESTS_URL.replace(/^https?:\/\//, '').replace(/\/$/, '');
+
+const DEPRECATION_TEXT = `Denne appen er faset ut og tar ikke lenger imot nye pentest-bestillinger.\n\n*Bestill nye tester på <${NEW_TESTS_URL}|${NEW_TESTS_LABEL}>.*\n\nBestillinger som allerede er sendt inn, behandles som før.`;
+
+const buildDeprecationBlocks = () => [
+  { type: 'section', text: { type: 'mrkdwn', text: `⚠️ ${DEPRECATION_TEXT}` } },
+  {
+    type: 'actions',
+    elements: [
+      {
+        type: 'button',
+        action_id: 'open_new_tests_url',
+        style: 'primary',
+        text: { type: 'plain_text', text: `Gå til ${NEW_TESTS_LABEL}`, emoji: true },
+        url: NEW_TESTS_URL
       }
-    },
-    {
-      type: 'actions',
-      elements: [
-        {
-          type: 'button',
-          action_id: 'request_pentest',
-          style: 'primary',
-          text: { type: 'plain_text', text: 'Bestill pentest', emoji: true },
-          value: 'open_pentest_modal'
-        }
-      ]
-    },
-    { type: 'divider' }
-  ];
+    ]
+  }
+];
 
-  const tipsBlock = {
-    type: 'section',
-    text: {
-      type: 'mrkdwn',
-      text: `*Bestill pentest*
+const buildDeprecationMessage = () => ({
+  text: `Denne appen tar ikke lenger imot nye pentest-bestillinger. Bestill nye tester på ${NEW_TESTS_URL}`,
+  blocks: buildDeprecationBlocks()
+});
 
-* Du trenger ikke ha alle detaljer klare for å sende inn en forespørsel. Det viktigste er å melde fra om et behov - så tar vi dialogen sammen etterpå.
+const buildDeprecationModal = () => ({
+  type: 'modal',
+  callback_id: 'pentest_deprecated_modal',
+  title: { type: 'plain_text', text: 'SåPe Pentest' },
+  close: { type: 'plain_text', text: 'Lukk' },
+  blocks: buildDeprecationBlocks()
+});
 
-*Hva skjer når du bestiller?*
-1.  Du fyller ut det du vet i skjemaet (selv om det bare er grunnleggende info)
-2.  Vi oppretter en privat Slack-kanal og en Jira-sak
-3.  I kanalen får du en sjekkliste med hva vi trenger før oppstartsmøte
-4.  Du følger opp med informasjonen i kanalen
-5.  Når det er på plass, kaller vi inn til oppstartsmøte
-
-*Hva trenger vi før oppstartsmøte?*
-Dette får du detaljert beskrivelse av i kanalen, men i korte trekk:
-•   *Scope:* Komplette URL-er, API-endepunkter, tydelig avgrensning
-•   *Dokumentasjon:* Teknisk dokumentasjon, GitHub/Confluence-lenker
-•   *Tilganger:* Testbrukere for alle roller, testdata i miljø
-
-*Viktig: Ikke del sensitiv informasjon*
-Ikke del passord eller konfidensiell informasjon i Slack. Les mer i <https://navno.sharepoint.com/sites/intranett-it/SitePages/Slik-bruker-vi-Slack-i-Nav.aspx|retningslinjene for bruk av Slack>.
-
-For støtte, kontakt #team-sårbarhetsstyring-og-penetrasjonstesting.`
-    }
-  };
-
+function buildAppHomeView(userId, myRequests = []) {
   return {
     type: 'home',
-    blocks: [...introBlocks, tipsBlock]
+    blocks: [
+      { type: 'header', text: { type: 'plain_text', text: '🔒 SåPe - Pentest bestilling', emoji: true } },
+      { type: 'section', text: { type: 'mrkdwn', text: `Hei <@${userId}>!` } },
+      ...buildDeprecationBlocks(),
+      { type: 'divider' },
+      {
+        type: 'section',
+        text: {
+          type: 'mrkdwn',
+          text: 'For støtte, kontakt #team-sårbarhetsstyring-og-penetrasjonstesting.'
+        }
+      }
+    ]
   };
 }
 
@@ -578,6 +574,8 @@ module.exports = {
   buildApprovedMessage,
   buildRejectedMessage,
   buildAppHomeView,
+  buildDeprecationMessage,
+  buildDeprecationModal,
   buildPreparationTemplateMessage,
   getPreparationTemplate
 };

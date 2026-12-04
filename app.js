@@ -4,8 +4,7 @@ const config = require('./src/config');
 const store = require('./src/store');
 const ApplicationFactory = require('./src/factories/applicationFactory');
 const logger = require('./src/logger');
-const { buildAppHomeView } = require('./src/messages');
-const { getPentestRequestModal } = require('./src/modals');
+const { buildAppHomeView, buildDeprecationModal } = require('./src/messages');
 
 const app = new App({
   ...config.slackApp,
@@ -44,15 +43,16 @@ app.event('app_home_opened', async ({ event, client, logger: boltLogger }) => {
   }
 });
 
+// Stale App Home views may still show the old "Bestill pentest" button.
 app.action('request_pentest', async ({ ack, body, client }) => {
   await ack();
   try {
     await client.views.open({
       trigger_id: body.trigger_id,
-      view: getPentestRequestModal()
+      view: buildDeprecationModal()
     });
   } catch (error) {
-    logger.error('Error opening pentest modal from App Home:', error);
+    logger.error('Error opening deprecation modal from App Home:', error);
   }
 });
 
